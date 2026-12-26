@@ -1,6 +1,6 @@
 {
-  "version": "1.10.0",
+  "version": "1.10.1",
   "minNative": 1,
-  "sha256": "c9143f5746c7c2a8ad359befae07a8a4aa9e1b02d23587ff4eb0ea42db4d0caf",
-  "notes": "버튼 하나로 업데이트"
+  "sha256": "136027c747b9040b583cb3f5900e9ca62cbcd925ab90165d910f3dda78582a37",
+  "notes": "로드맵 목록에서 여러 로드맵을 만들고 골라요"
 }

@@ -249,7 +249,17 @@ details.fold .stack { display: flex; flex-direction: column; gap: 10px; margin-t
 .pic .ln { stroke: var(--line); stroke-width: 3; fill: none; }
 .pic .on { fill: var(--accent); }
 .pic .off { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 3 2; }
-.rm-pick button.new { border-style: dashed; color: var(--accent); }
+.rm-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rm-back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; border: 0; background: none; padding: 0 8px 0 0; color: var(--accent); font-weight: 600; }
+.rm-back .chev { transform: rotate(180deg); stroke: currentColor; }
+.rm-card { display: flex; align-items: center; gap: 12px; width: 100%; padding: 16px; text-align: left; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); }
+.rm-card:active { background: var(--surface-2); }
+.rm-card .in { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rm-card strong { font-size: 17px; overflow-wrap: anywhere; }
+.rm-card .sub { font-size: 13px; color: var(--muted); }
+.rm-card .prog { display: flex; align-items: center; gap: 10px; margin-top: 6px; font-size: 13px; }
+.rm-card .bar { flex: 1; height: 8px; border-radius: 4px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; }
+.rm-card .bar i { display: block; height: 100%; background: var(--accent); }
 .rm-head { display: grid; grid-template-columns: 1fr auto; gap: 10px 12px; align-items: start; }
 .rm-head .icon-btn svg { width: 20px; height: 20px; }
 .rm-kind { font-size: 12px; font-weight: 700; color: var(--accent); letter-spacing: .03em; }
@@ -608,7 +618,7 @@ body.locked .ai-dock { display: none; }
 (() => {
 'use strict';
 const STORE_KEY = 'haru-schedule-v1';
-const APP_VERSION = '1.10.0';
+const APP_VERSION = '1.10.1';
 const TYPES = {
   fixed:   { label: '고정 스케쥴', short: '고정', desc: '매일 하는 일이에요. 하루가 바뀌면 홈에 자동으로 새로 생겨요.' },
   repeat:  { label: '반복 스케쥴', short: '반복', desc: '정해진 요일이나 주기마다 돌아오는 일이에요. 그날이 되면 홈에 생겨요.' },
@@ -1454,6 +1464,20 @@ function stageHtml(r, st, i, state, t) {
     </div>
   </section>`;
 }
+// Each stage weighs the same, so empty stages planned ahead keep the bar from reading 100% too early.
+const roadmapPct = r => r.stages.length ? Math.round(r.stages.reduce((n, s) => n + (s.goals.length ? s.goals.filter(g => g.done).length / s.goals.length : 0), 0) / r.stages.length * 100) : 0;
+// ui.roadmap holds the open roadmap; without one (or after it was deleted) the tab lists them all.
+const openedRoadmap = () => S.roadmaps.find(r => r.id === ui.roadmap) || null;
+function showRoadmap(id) { ui.roadmap = id; saveUi(); render(); window.scrollTo(0, 0); haptic('select'); }
+function roadmapListHtml() {
+  return `<div class="rm-bar"><p class="hint">로드맵 ${S.roadmaps.length}개</p><button type="button" class="btn" data-act="rm-new">+ 새 로드맵</button></div>
+    ${S.roadmaps.map(r => {
+      const { total, done } = roadmapStats(r), cur = currentStageIdx(r), pct = roadmapPct(r);
+      const now = !r.stages.length ? '아직 단계가 없어요' : cur < 0 ? '모든 단계 완료' : `지금 ${r.stages[cur].title}`;
+      return `<button type="button" class="rm-card" data-act="rm-pick" data-id="${r.id}"><span class="in"><span class="rm-kind">${LAYOUTS[r.layout].label}</span><strong>${esc(r.title)}</strong>
+        <span class="sub">${esc(now)} · 목표 ${done}/${total}</span><span class="prog"><span class="bar"><i style="width:${pct}%"></i></span><b>${pct}%</b></span></span>${ICON_CHEV}</button>`;
+    }).join('')}`;
+}
 function renderRoadmap(t) {
   if (!S.roadmaps.length) {
     return `<section class="rm-intro">
@@ -1463,12 +1487,12 @@ function renderRoadmap(t) {
         ${layoutPic(k)}<strong>${l.label}</strong><span>${l.desc}</span><em>이걸로 시작하기</em></button>`).join('')}</div>
     </section>`;
   }
-  const r = curRoadmap();
+  const r = openedRoadmap();
+  if (!r) return roadmapListHtml();
   const { total, done } = roadmapStats(r);
-  // Each stage weighs the same, so empty stages planned ahead keep the bar from reading 100% too early.
-  const pct = r.stages.length ? Math.round(r.stages.reduce((n, s) => n + (s.goals.length ? s.goals.filter(g => g.done).length / s.goals.length : 0), 0) / r.stages.length * 100) : 0;
+  const pct = roadmapPct(r);
   const cur = currentStageIdx(r);
-  let h = `<div class="filters rm-pick" role="group" aria-label="로드맵 고르기">${S.roadmaps.map(x => `<button type="button" data-act="rm-pick" data-id="${x.id}" aria-pressed="${x.id === r.id}">${esc(x.title)}</button>`).join('')}<button type="button" class="new" data-act="rm-new">+ 새 로드맵</button></div>`;
+  let h = `<div class="rm-bar"><button type="button" class="rm-back" data-act="rm-list">${ICON_CHEV}로드맵 목록 (${S.roadmaps.length})</button><button type="button" class="btn ghost" data-act="rm-new">+ 새 로드맵</button></div>`;
   h += `<section class="rm-head">
     <div class="rm-title"><span class="rm-kind">${LAYOUTS[r.layout].label}</span><h2>${esc(r.title)}</h2></div>
     <button type="button" class="icon-btn" data-act="rm-edit" aria-label="로드맵 수정">${ICON_EDIT}</button>
@@ -1502,7 +1526,8 @@ function roadmapAction(act, el) {
   const r = curRoadmap();
   const sid = el.dataset.sid, gid = el.dataset.gid;
   if (act === 'rm-new') openRoadmapEditor(null, el.dataset.layout);
-  else if (act === 'rm-pick') { ui.roadmap = el.dataset.id; saveUi(); render(); haptic('select'); }
+  else if (act === 'rm-pick') showRoadmap(el.dataset.id);
+  else if (act === 'rm-list') showRoadmap(null);
   else if (act === 'rm-edit') openRoadmapEditor(r);
   else if (act === 'rm-stage-add') openStageEditor(r, null);
   else if (act === 'rm-stage-edit') openStageEditor(r, findStage(r, sid));
@@ -2915,6 +2940,7 @@ function openSettings() {
 
 // ---------- events ----------
 function goTab(tab) {
+  if (ui.tab === tab && tab === 'roadmap' && openedRoadmap()) { showRoadmap(null); return; }
   if (ui.tab === tab) { window.scrollTo({ top: 0, behavior: reduceMotion() ? 'auto' : 'smooth' }); return; }
   ui.tab = tab; ui.sortMode = false; ui.moveOpen = null; saveUi(); render(); window.scrollTo(0, 0); haptic('select');
 }
@@ -3020,6 +3046,7 @@ function setupNative() {
   if (app) {
     app.addListener('backButton', () => {
       if (sheetOpen()) requestCloseSheet();
+      else if (ui.tab === 'roadmap' && openedRoadmap()) showRoadmap(null);
       else if (ui.tab !== 'home') goTab('home');
       else app.minimizeApp ? app.minimizeApp() : app.exitApp();
     });
