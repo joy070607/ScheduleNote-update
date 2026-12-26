@@ -618,7 +618,7 @@ body.locked .ai-dock { display: none; }
 (() => {
 'use strict';
 const STORE_KEY = 'haru-schedule-v1';
-const APP_VERSION = '1.11.0';
+const APP_VERSION = '1.11.1';
 const TYPES = {
   fixed:   { label: '고정 스케쥴', short: '고정', desc: '매일 하는 일이에요. 하루가 바뀌면 홈에 자동으로 새로 생겨요.' },
   repeat:  { label: '반복 스케쥴', short: '반복', desc: '정해진 요일이나 주기마다 돌아오는 일이에요. 그날이 되면 홈에 생겨요.' },
@@ -2254,7 +2254,10 @@ window.addEventListener('scroll', () => {
   $('#ai-dock').classList.toggle('small', y > lastY && y > 40);
   lastY = y;
 }, { passive: true });
-$('#ai-fab').addEventListener('click', () => { setAiMenu($('#ai-menu').hidden); haptic('select'); });
+// 유료 AI is hidden for now, so the button opens 무료 AI at once. Set this to true to bring the 유료/무료 chooser back.
+const SHOW_PAID_AI = false;
+if (!SHOW_PAID_AI) for (const a of ['aria-expanded', 'aria-controls']) $('#ai-fab').removeAttribute(a);
+$('#ai-fab').addEventListener('click', () => { if (!SHOW_PAID_AI) { haptic('select'); openAssistant('free'); return; } setAiMenu($('#ai-menu').hidden); haptic('select'); });
 $('#ai-scrim').addEventListener('click', () => setAiMenu(false));
 $('#ai-menu').addEventListener('click', e => { const b = e.target.closest('[data-ai]'); if (!b) return; setAiMenu(false); openAssistant(b.dataset.ai); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#ai-menu').hidden) setAiMenu(false); });
@@ -2276,7 +2279,7 @@ function msgHtml(m, i) {
 }
 function openAssistant(mode) {
   const paid = mode === 'paid';
-  const html = `<div class="sheet-bar"><button type="button" class="bar-btn" data-act="close-sheet">닫기</button><h3>${paid ? '유료 AI 비서' : '무료 AI 비서'}</h3><span class="as-mode${paid ? '' : ' free'}">${paid ? 'Haiku 5.5' : '오프라인'}</span></div>
+  const html = `<div class="sheet-bar"><button type="button" class="bar-btn" data-act="close-sheet">닫기</button><h3>${!SHOW_PAID_AI ? 'AI 비서' : paid ? '유료 AI 비서' : '무료 AI 비서'}</h3><span class="as-mode${paid ? '' : ' free'}">${paid ? 'Haiku 5.5' : '오프라인'}</span></div>
     <div class="sheet-body"><div class="as-log" id="as-log" aria-live="polite"></div></div>
     <form class="as-input" id="as-form"><textarea id="as-text" rows="1" maxlength="300" placeholder="${paid ? '자유롭게 말해 보세요' : '예: 내일 오후 3시 치과 추가'}" enterkeyhint="send" aria-label="비서에게 보낼 말"></textarea><button type="submit" class="btn">보내기</button></form>`;
   openSheet(html, sheet => {

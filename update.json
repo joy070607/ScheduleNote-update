@@ -1,6 +1,6 @@
 {
-  "version": "1.11.0",
+  "version": "1.11.1",
   "minNative": 1,
-  "sha256": "f7722e1cd1875851500b8ee9d672783dea6568d73a985170f386828652dd2605",
-  "notes": "유료 AI(Claude Haiku 5.5)를 내 API 키로 쓸 수 있어요"
+  "sha256": "325bd32a642443e464704bd6c2e932fce6620a059d7e2553b36c3c249c6a923d",
+  "notes": "AI 버튼을 누르면 AI 비서가 바로 열려요"
 }
